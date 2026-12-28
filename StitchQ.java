@@ -1,9 +1,54 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.awt.BorderLayout;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 public class StitchQ extends JFrame {
+
+    // MEMBER 4 - PUSH 1: GUI VARIABLES
+
+// Main panels
+JPanel mainPanel;
+JPanel customerPanel;
+JPanel orderPanel;
+
+// Customer table
+JTable customerTable;
+DefaultTableModel customerModel;
+
+// Order table
+JTable orderTable;
+DefaultTableModel orderModel;
+
+// Search fields
+JTextField customerSearchField;
+JTextField orderSearchField;
+
+// Dashboard labels
+JLabel totalOrdersLabel;
+JLabel totalCustomersLabel;
+JLabel pendingPaymentsLabel;
+// MEMBER 4 - PUSH 2: MAIN CONSTRUCTOR
+
+public StitchQ() {
+
+    setTitle("StitchQ - Order Management System");
+
+    setSize(1100, 700);
+
+    setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+    setLocationRelativeTo(null);
+
+    mainPanel = new JPanel();
+    mainPanel.setLayout(new BorderLayout());
+
+    add(mainPanel);
+
+    setVisible(true);
+}
 
     static final String[] TIERS = {
         "Economy", "Standard", "Premium"
@@ -188,6 +233,11 @@ static boolean recordPayment(String orderId, double amount) {
 
     return true;
 }
+// MEMBER 2 - PUSH 5: FIND ORDER
+
+static Order findOrder(String id) {
+    return searchOrderInTree(id);
+}
 // ZOUFISHA - PUSH 6: SELECT AN ORDER
 
 Order selectedOrder() {
@@ -202,5 +252,61 @@ Order selectedOrder() {
     String id = (String) orderTable.getValueAt(row, 0);
 
     return findOrder(id);
+}
+// GUI INFORMATION MESSAGE
+void info(String message) {
+    JOptionPane.showMessageDialog(this, message);
+}
+// ZOUFISHA - PUSH 7: RECORD PAYMENT (GUI)
+
+void recordPayment() {
+
+    Order o = selectedOrder();
+    if (o == null) return;
+
+    String[] types = {"Advance Deposit", "Final Payment"};
+    JComboBox<String> type = new JComboBox<>(types);
+    JTextField amount = new JTextField();
+
+    Object[] fields = {
+        "Order: " + o.id + " | Current Balance: " + o.balance(),
+        "Payment Type:", type,
+        "Amount:", amount
+    };
+
+    if (JOptionPane.showConfirmDialog(
+            this, fields, "Record Payment",
+            JOptionPane.OK_CANCEL_OPTION)
+            == JOptionPane.OK_OPTION) {
+
+        try {
+            double a = Double.parseDouble(amount.getText().trim());
+
+            if (a <= 0 || a > o.balance() + 0.001) {
+                JOptionPane.showMessageDialog(
+                    this, "Payment must be positive and cannot exceed the pending balance."
+                );
+                return;
+            }
+
+            boolean adv = type.getSelectedIndex() == 0;
+
+            if (adv)
+                o.advance += a;
+            else
+                o.finalPaid += a;
+
+            refreshAll();
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                this, "Enter a valid numeric payment amount."
+            );
+        }
+    }
+}
+// TEMPORARY REFRESH METHOD
+void refreshAll() {
+    // Table refresh will be implemented by Member 4.
 }
 } // End of StitchQ class
