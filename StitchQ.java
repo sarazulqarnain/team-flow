@@ -372,4 +372,18 @@ void updateStage() {
 static <T> void quickSort(T[] a, Comparator<T> cmp) {
     quickSort(a, 0, a.length - 1, cmp);
 }
+// MEMBER 3 - PUSH 2: RECURSIVE QUICK SORT
+
+static <T> void quickSort(
+        T[] a, int low, int high, Comparator<T> cmp) {
+
+    if (low >= high)
+        return;
+
+    int p = partition(a, low, high, cmp);
+
+    quickSort(a, low, p - 1, cmp);
+
+    quickSort(a, p + 1, high, cmp);
+}
 } // End of StitchQ class
