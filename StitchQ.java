@@ -420,4 +420,14 @@ static <T> int partition(
 
     return i + 1;
 }
+// MEMBER 3 - PUSH 4: SWAP FUNCTION
+
+static <T> void swap(T[] a, int i, int j) {
+
+    T t = a[i];
+
+    a[i] = a[j];
+
+    a[j] = t;
+}
 } // End of StitchQ class
