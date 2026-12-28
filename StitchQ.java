@@ -499,4 +499,25 @@ Order[] shipmentOrders() {
 
     return a;
 }
+// MEMBER 3 - PUSH 8: SHOW URGENT ORDER
+
+void showUrgent() {
+
+    Order[] sorted = priorityOrders();
+
+    if (sorted.length > 0) {
+
+        Order o = sorted[0];
+
+        info("Next urgent order:\nOrder ID: " + o.id +
+             "\nCity: " + o.city +
+             "\nTier: " + o.tier +
+             "\nDeadline: " + o.deadline +
+             "\nStage: " + o.stage);
+
+        return;
+    }
+
+    info("Production queue is empty. All orders are Ready to Ship.");
+}
 } // End of StitchQ class
