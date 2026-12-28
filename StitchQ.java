@@ -97,5 +97,45 @@ public class StitchQ extends JFrame {
         }
 
     } // End of BST class
+    // ZOUFISHA - PUSH 1: ORDER CLASS
 
+    static class Order {
+        String id;
+        String customerId;
+        String city;
+        String garment;
+        String tier;
+        String stage;
+        String deadline;
+
+        int quantity;
+
+        double total;
+        double advance;
+        double finalPaid;
+
+        Order(String id, String customerId,
+              String city, String garment,
+              String tier, int quantity,
+              double total, String deadline,
+              String stage, double advance,
+              double finalPaid) {
+
+            this.id = id;
+            this.customerId = customerId;
+            this.city = city;
+            this.garment = garment;
+            this.tier = tier;
+            this.quantity = quantity;
+            this.total = total;
+            this.deadline = deadline;
+            this.stage = stage;
+            this.advance = advance;
+            this.finalPaid = finalPaid;
+        }
+
+        double balance() {
+            return Math.max(0, total - advance - finalPaid);
+        }
+    }
 } // End of StitchQ class
