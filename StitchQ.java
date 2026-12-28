@@ -430,4 +430,22 @@ static <T> void swap(T[] a, int i, int j) {
 
     a[j] = t;
 }
+// MEMBER 3 - PUSH 5: PRODUCTION PRIORITY SORTING
+
+Order[] priorityOrders() {
+
+    List<Order> open = new ArrayList<>();
+
+    for (Order o : orderTree.inOrder()) {
+
+        if (!o.stage.equals("Ready to Ship"))
+            open.add(o);
+    }
+
+    Order[] a = open.toArray(new Order[0]);
+
+    quickSort(a, this::comparePriority);
+
+    return a;
+}
 } // End of StitchQ class
