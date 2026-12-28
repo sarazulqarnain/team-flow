@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.swing.*;
 
 public class StitchQ extends JFrame {
@@ -10,7 +13,10 @@ public class StitchQ extends JFrame {
         "Cutting", "Tailoring",
         "Quality Check", "Ready to Ship"
     };
+// ZOUFISHA - PUSH 2
+// ORDER BINARY SEARCH TREE
 
+static BST<Order> orderTree = new BST<>();
     static class Customer {
         String id, name, city, phone;
 
@@ -95,7 +101,21 @@ public class StitchQ extends JFrame {
 
             return null;
         }
+List<T> inOrder() {
+    List<T> result = new ArrayList<>();
+    inOrderHelper(root, result);
+    return result;
+}
 
+private void inOrderHelper(Node node, List<T> result) {
+    if (node == null) {
+        return;
+    }
+
+    inOrderHelper(node.left, result);
+    result.add(node.value);
+    inOrderHelper(node.right, result);
+}
     } // End of BST class
     // ZOUFISHA - PUSH 1: ORDER CLASS
 
@@ -138,4 +158,16 @@ public class StitchQ extends JFrame {
             return Math.max(0, total - advance - finalPaid);
         }
     }
+    
+static boolean addOrderToTree(Order order) {
+    return orderTree.insert(order.id, order);
+}
+
+static Order searchOrderInTree(String orderId) {
+    return orderTree.search(orderId);
+}
+
+static List<Order> getOrdersInSortedOrder() {
+    return orderTree.inOrder();
+}
 } // End of StitchQ class
