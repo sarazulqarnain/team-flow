@@ -448,4 +448,31 @@ Order[] priorityOrders() {
 
     return a;
 }
+// MEMBER 3 - PUSH 6: DEADLINE AND TIER COMPARISON
+
+int comparePriority(Order a, Order b) {
+
+    int d = a.deadline.compareTo(b.deadline);
+
+    if (d != 0)
+        return d;
+
+    int t = tierRank(b.tier) - tierRank(a.tier);
+
+    if (t != 0)
+        return t;
+
+    return a.id.compareToIgnoreCase(b.id);
+}
+
+int tierRank(String t) {
+
+    if (t.equals("Premium"))
+        return 3;
+
+    if (t.equals("Standard"))
+        return 2;
+
+    return 1;
+}
 } // End of StitchQ class
