@@ -386,4 +386,38 @@ static <T> void quickSort(
 
     quickSort(a, p + 1, high, cmp);
 }
+// MEMBER 3 - PUSH 3: PARTITION FUNCTION
+
+static <T> int partition(
+        T[] a, int low, int high, Comparator<T> cmp) {
+
+    int mid = low + (high - low) / 2;
+
+    if (cmp.compare(a[mid], a[low]) < 0)
+        swap(a, mid, low);
+
+    if (cmp.compare(a[high], a[low]) < 0)
+        swap(a, high, low);
+
+    if (cmp.compare(a[high], a[mid]) < 0)
+        swap(a, high, mid);
+
+    swap(a, mid, high);
+
+    T pivot = a[high];
+
+    int i = low - 1;
+
+    for (int j = low; j < high; j++) {
+
+        if (cmp.compare(a[j], pivot) <= 0) {
+            i++;
+            swap(a, i, j);
+        }
+    }
+
+    swap(a, i + 1, high);
+
+    return i + 1;
+}
 } // End of StitchQ class
