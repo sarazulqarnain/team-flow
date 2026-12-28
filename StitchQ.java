@@ -170,4 +170,22 @@ static Order searchOrderInTree(String orderId) {
 static List<Order> getOrdersInSortedOrder() {
     return orderTree.inOrder();
 }
+// ZOUFISHA - PUSH 3: PAYMENT MANAGEMENT
+
+static boolean recordPayment(String orderId, double amount) {
+
+    Order order = searchOrderInTree(orderId);
+
+    if (order == null) {
+        return false;
+    }
+
+    if (amount <= 0 || amount > order.balance()) {
+        return false;
+    }
+
+    order.finalPaid += amount;
+
+    return true;
+}
 } // End of StitchQ class
