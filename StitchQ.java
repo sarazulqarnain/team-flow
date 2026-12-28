@@ -475,4 +475,28 @@ int tierRank(String t) {
 
     return 1;
 }
+// MEMBER 3 - PUSH 7: SHIPMENT SORTING
+
+Order[] shipmentOrders() {
+
+    Order[] a = orderTree.inOrder()
+                         .toArray(new Order[0]);
+
+    quickSort(a, (x, y) -> {
+
+        int c = x.city.compareToIgnoreCase(y.city);
+
+        if (c != 0)
+            return c;
+
+        c = x.deadline.compareTo(y.deadline);
+
+        if (c != 0)
+            return c;
+
+        return x.id.compareToIgnoreCase(y.id);
+    });
+
+    return a;
+}
 } // End of StitchQ class
