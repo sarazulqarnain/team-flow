@@ -188,4 +188,82 @@ static boolean recordPayment(String orderId, double amount) {
 
     return true;
 }
+// ZOUFISHA - QUICK SORT: SORT ORDERS BY CITY
+
+static Order[] getOrdersSortedByCity() {
+    List<Order> list = getOrdersInSortedOrder();
+    Order[] orders = list.toArray(new Order[0]);
+
+    quickSortByCity(orders, 0, orders.length - 1);
+
+    return orders;
+}
+
+static void quickSortByCity(Order[] orders, int low, int high) {
+    if (low < high) {
+        int pivotIndex = partitionByCity(orders, low, high);
+
+        quickSortByCity(orders, low, pivotIndex - 1);
+        quickSortByCity(orders, pivotIndex + 1, high);
+    }
+}
+
+static int partitionByCity(Order[] orders, int low, int high) {
+    String pivot = orders[high].city;
+    int i = low - 1;
+
+    for (int j = low; j < high; j++) {
+        if (orders[j].city.compareToIgnoreCase(pivot) <= 0) {
+            i++;
+
+            Order temp = orders[i];
+            orders[i] = orders[j];
+            orders[j] = temp;
+        }
+    }
+
+    Order temp = orders[i + 1];
+    orders[i + 1] = orders[high];
+    orders[high] = temp;
+
+    return i + 1;
+}
+
+// ZOUFISHA - PRODUCTION MANAGEMENT
+
+static boolean moveOrderToNextStage(String orderId) {
+    Order order = searchOrderInTree(orderId);
+
+    if (order == null) {
+        return false;
+    }
+
+    int currentIndex = -1;
+
+    for (int i = 0; i < STAGES.length; i++) {
+        if (STAGES[i].equalsIgnoreCase(order.stage)) {
+            currentIndex = i;
+            break;
+        }
+    }
+
+    if (currentIndex == -1 || currentIndex == STAGES.length - 1) {
+        return false;
+    }
+
+    order.stage = STAGES[currentIndex + 1];
+    return true;
+}
+
+static List<Order> getOrdersByStage(String stage) {
+    List<Order> result = new ArrayList<>();
+
+    for (Order order : getOrdersInSortedOrder()) {
+        if (order.stage != null && order.stage.equalsIgnoreCase(stage)) {
+            result.add(order);
+        }
+    }
+
+    return result;
+}
 } // End of StitchQ class
