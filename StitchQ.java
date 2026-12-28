@@ -1,12 +1,4 @@
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.io.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 
 public class StitchQ extends JFrame {
 
@@ -17,8 +9,9 @@ public class StitchQ extends JFrame {
     static final String[] STAGES = {
         "Cutting", "Tailoring",
         "Quality Check", "Ready to Ship"
-    }
-        static class Customer {
+    };
+
+    static class Customer {
         String id, name, city, phone;
 
         Customer(String id, String name,
@@ -29,7 +22,8 @@ public class StitchQ extends JFrame {
             this.phone = phone;
         }
     }
-        static class BST<T> {
+
+    static class BST<T> {
 
         private class Node {
             String key;
@@ -44,3 +38,42 @@ public class StitchQ extends JFrame {
 
         private Node root;
         private int size = 0;
+
+        boolean insert(String key, T value) {
+
+            if (root == null) {
+                root = new Node(key, value);
+                size++;
+                return true;
+            }
+
+            Node cur = root;
+
+            while (true) {
+
+                int c = key.compareToIgnoreCase(cur.key);
+
+                if (c == 0)
+                    return false;
+
+                if (c < 0) {
+                    if (cur.left == null) {
+                        cur.left = new Node(key, value);
+                        size++;
+                        return true;
+                    }
+                    cur = cur.left;
+                } else {
+                    if (cur.right == null) {
+                        cur.right = new Node(key, value);
+                        size++;
+                        return true;
+                    }
+                    cur = cur.right;
+                }
+            }
+        }
+
+    } // End of BST class
+
+} // End of StitchQ class
