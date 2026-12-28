@@ -39,6 +39,7 @@ public class StitchQ extends JFrame {
         private Node root;
         private int size = 0;
 
+        // Push 4 - BST Insertion
         boolean insert(String key, T value) {
 
             if (root == null) {
@@ -72,6 +73,27 @@ public class StitchQ extends JFrame {
                     cur = cur.right;
                 }
             }
+        }
+
+        // Push 5 - BST Search
+        T search(String key) {
+
+            Node cur = root;
+
+            while (cur != null) {
+
+                int c = key.compareToIgnoreCase(cur.key);
+
+                if (c == 0)
+                    return cur.value;
+
+                if (c < 0)
+                    cur = cur.left;
+                else
+                    cur = cur.right;
+            }
+
+            return null;
         }
 
     } // End of BST class
