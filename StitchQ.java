@@ -4,6 +4,7 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.awt.BorderLayout;
+import java.util.Comparator;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -366,5 +367,9 @@ void updateStage() {
         refreshAll();
     }
 }
+// MEMBER 3 - PUSH 1: QUICK SORT
 
+static <T> void quickSort(T[] a, Comparator<T> cmp) {
+    quickSort(a, 0, a.length - 1, cmp);
+}
 } // End of StitchQ class
