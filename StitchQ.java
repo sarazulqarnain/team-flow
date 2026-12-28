@@ -29,4 +29,18 @@ public class StitchQ extends JFrame {
             this.phone = phone;
         }
     }
-    
+        static class BST<T> {
+
+        private class Node {
+            String key;
+            T value;
+            Node left, right;
+
+            Node(String key, T value) {
+                this.key = key;
+                this.value = value;
+            }
+        }
+
+        private Node root;
+        private int size = 0;
