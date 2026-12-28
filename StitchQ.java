@@ -1,3 +1,6 @@
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.awt.BorderLayout;
@@ -257,10 +260,11 @@ Order selectedOrder() {
 void info(String message) {
     JOptionPane.showMessageDialog(this, message);
 }
+
+
 // ZOUFISHA - PUSH 7: RECORD PAYMENT (GUI)
 
 void recordPayment() {
-
     Order o = selectedOrder();
     if (o == null) return;
 
@@ -278,13 +282,13 @@ void recordPayment() {
             this, fields, "Record Payment",
             JOptionPane.OK_CANCEL_OPTION)
             == JOptionPane.OK_OPTION) {
-
         try {
             double a = Double.parseDouble(amount.getText().trim());
 
             if (a <= 0 || a > o.balance() + 0.001) {
                 JOptionPane.showMessageDialog(
-                    this, "Payment must be positive and cannot exceed the pending balance."
+                    this,
+                    "Payment must be positive and cannot exceed the pending balance."
                 );
                 return;
             }
@@ -296,6 +300,7 @@ void recordPayment() {
             else
                 o.finalPaid += a;
 
+            saveData();
             refreshAll();
 
         } catch (NumberFormatException ex) {
@@ -305,8 +310,61 @@ void recordPayment() {
         }
     }
 }
-// TEMPORARY REFRESH METHOD
+
+// MEMBER 4 - SAVE ORDER DATA
+
+void saveData() {
+    try (PrintWriter writer =
+            new PrintWriter(new FileWriter("orders.txt"))) {
+
+        for (Order o : orderTree.inOrder()) {
+            writer.println(
+                o.id + "," +
+                o.customerId + "," +
+                o.city + "," +
+                o.garment + "," +
+                o.tier + "," +
+                o.quantity + "," +
+                o.total + "," +
+                o.deadline + "," +
+                o.stage + "," +
+                o.advance + "," +
+                o.finalPaid
+            );
+        }
+
+    } catch (IOException ex) {
+        JOptionPane.showMessageDialog(
+            this,
+            "Could not save order data: " + ex.getMessage()
+        );
+    }
+}
+
 void refreshAll() {
     // Table refresh will be implemented by Member 4.
 }
+
+// ZOUFISHA - PUSH 8: UPDATE PRODUCTION STAGE (GUI)
+
+void updateStage() {
+    Order o = selectedOrder();
+    if (o == null) return;
+
+    JComboBox<String> s = new JComboBox<>(STAGES);
+    s.setSelectedItem(o.stage);
+
+    if (JOptionPane.showConfirmDialog(
+            this, s, "Select New Production Stage",
+            JOptionPane.OK_CANCEL_OPTION)
+            == JOptionPane.OK_OPTION) {
+
+        String ns = (String) s.getSelectedItem();
+        o.stage = ns;
+
+        saveData();
+        refreshAll();
+    }
+}
+
 } // End of StitchQ class
