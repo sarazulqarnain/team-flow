@@ -17,4 +17,16 @@ public class StitchQ extends JFrame {
     static final String[] STAGES = {
         "Cutting", "Tailoring",
         "Quality Check", "Ready to Ship"
-    };
+    }
+        static class Customer {
+        String id, name, city, phone;
+
+        Customer(String id, String name,
+                 String city, String phone) {
+            this.id = id;
+            this.name = name;
+            this.city = city;
+            this.phone = phone;
+        }
+    }
+    
