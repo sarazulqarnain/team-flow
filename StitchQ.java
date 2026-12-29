@@ -1,57 +1,86 @@
+import java.io.File;
 import java.io.FileWriter;
+import java.io.FileReader;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.awt.BorderLayout;
 import java.util.Comparator;
+
+import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class StitchQ extends JFrame {
 
-    // MEMBER 4 - PUSH 1: GUI VARIABLES
+ // MEMBER 4 - PUSH 1: GUI VARIABLES
 
-// Main panels
+// Main panel (used by the current constructor)
 JPanel mainPanel;
-JPanel customerPanel;
-JPanel orderPanel;
 
-// Customer table
-JTable customerTable;
-DefaultTableModel customerModel;
+// File paths
+final File customerFile = new File("stitchq_customers.csv");
+final File orderFile = new File("stitchq_orders.csv");
 
-// Order table
-JTable orderTable;
-DefaultTableModel orderModel;
+// Tables
+JTable customerTable, orderTable;
+JTable queueTable, shipmentTable;
 
-// Search fields
-JTextField customerSearchField;
-JTextField orderSearchField;
+// Table models
+DefaultTableModel customerModel, orderModel;
+DefaultTableModel queueModel, shipmentModel;
 
 // Dashboard labels
-JLabel totalOrdersLabel;
-JLabel totalCustomersLabel;
-JLabel pendingPaymentsLabel;
+JLabel totalOrdersLabel, activeLabel;
+JLabel shippedLabel, balanceLabel, urgentLabel;
+
+// Heading font
+static Font mainHeading(int size) {
+    return new Font("Serif", Font.BOLD | Font.ITALIC, size);
+}
 // MEMBER 4 - PUSH 2: MAIN CONSTRUCTOR
+
+// MEMBER 4 - PUSH 2: MAIN WINDOW
 
 public StitchQ() {
 
-    setTitle("StitchQ - Order Management System");
+    super("StitchQ - Wholesale Garment Management");
 
-    setSize(1100, 700);
+    loadData();
 
     setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
+    setSize(1120, 720);
+
+    setMinimumSize(new Dimension(950, 620));
+
     setLocationRelativeTo(null);
 
-    mainPanel = new JPanel();
-    mainPanel.setLayout(new BorderLayout());
+    getContentPane().setBackground(
+        new Color(245, 247, 250));
 
-    add(mainPanel);
+    setLayout(new BorderLayout(10, 10));
 
-    setVisible(true);
+    add(header(), BorderLayout.NORTH);
+
+    JTabbedPane tabs = new JTabbedPane();
+
+    tabs.setFont(mainHeading(15));
+
+    tabs.addTab("Dashboard", dashboard());
+    tabs.addTab("Customers", customersPanel());
+    tabs.addTab("Orders", ordersPanel());
+    tabs.addTab("Production Queue", queuePanel());
+    tabs.addTab("Shipment Planner", shipmentPanel());
+
+    add(tabs, BorderLayout.CENTER);
+
+    refreshAll();
 }
 
     static final String[] TIERS = {
@@ -66,6 +95,7 @@ public StitchQ() {
 // ORDER BINARY SEARCH TREE
 
 static BST<Order> orderTree = new BST<>();
+static BST<Customer> customerTree = new BST<>();
     static class Customer {
         String id, name, city, phone;
 
@@ -93,6 +123,9 @@ static BST<Order> orderTree = new BST<>();
 
         private Node root;
         private int size = 0;
+        int size() {
+            return size;
+}
 
         // Push 4 - BST Insertion
         boolean insert(String key, T value) {
@@ -314,37 +347,95 @@ void recordPayment() {
 
 // MEMBER 4 - SAVE ORDER DATA
 
-void saveData() {
-    try (PrintWriter writer =
-            new PrintWriter(new FileWriter("orders.txt"))) {
 
+// MEMBER 4 - PUSH 12: SAVE DATA
+
+void saveData() {
+
+    try (PrintWriter customerWriter = new PrintWriter(new FileWriter(customerFile));
+         PrintWriter orderWriter = new PrintWriter(new FileWriter(orderFile))) {
+
+        // Save customers
+        for (Customer c : customerTree.inOrder()) {
+            customerWriter.println(
+                enc(c.id) + ";" +
+                enc(c.name) + ";" +
+                enc(c.city) + ";" +
+                enc(c.phone)
+            );
+        }
+
+        // Save orders
         for (Order o : orderTree.inOrder()) {
-            writer.println(
-                o.id + "," +
-                o.customerId + "," +
-                o.city + "," +
-                o.garment + "," +
-                o.tier + "," +
-                o.quantity + "," +
-                o.total + "," +
-                o.deadline + "," +
-                o.stage + "," +
-                o.advance + "," +
+            orderWriter.println(
+                enc(o.id) + ";" +
+                enc(o.customerId) + ";" +
+                enc(o.city) + ";" +
+                enc(o.garment) + ";" +
+                enc(o.tier) + ";" +
+                o.quantity + ";" +
+                o.total + ";" +
+                enc(o.deadline) + ";" +
+                enc(o.stage) + ";" +
+                o.advance + ";" +
                 o.finalPaid
             );
         }
 
-    } catch (IOException ex) {
-        JOptionPane.showMessageDialog(
-            this,
-            "Could not save order data: " + ex.getMessage()
-        );
+    } catch (IOException e) {
+        error("Could not save data: " + e.getMessage());
     }
 }
 
+
+
+// MEMBER 4 - PUSH 10: REFRESH ALL
+
 void refreshAll() {
-    // Table refresh will be implemented by Member 4.
+    if (customerModel != null) {
+        refreshCustomers();
+    }
+
+    if (orderModel != null) {
+        refreshOrders();
+    }
+
+    if (queueModel != null) {
+        refreshQueue();
+    }
+
+    if (shipmentModel != null) {
+        refreshShipments();
+    }
+
+    if (totalOrdersLabel != null) {
+        List<Order> orders = orderTree.inOrder();
+
+        int total = orders.size();
+        int active = 0;
+        int ready = 0;
+        double due = 0;
+
+        for (Order o : orders) {
+            if (!o.stage.equalsIgnoreCase("Ready to Ship")
+                    && !o.stage.equalsIgnoreCase("Shipped")) {
+                active++;
+            }
+
+            if (o.stage.equalsIgnoreCase("Ready to Ship")) {
+                ready++;
+            }
+
+            due += o.balance();
+        }
+
+        totalOrdersLabel.setText(String.valueOf(total));
+        activeLabel.setText(String.valueOf(active));
+        shippedLabel.setText(String.valueOf(ready));
+        balanceLabel.setText("Rs. " + money(due));
+    }
 }
+
 
 // ZOUFISHA - PUSH 8: UPDATE PRODUCTION STAGE (GUI)
 
@@ -520,4 +611,704 @@ void showUrgent() {
 
     info("Production queue is empty. All orders are Ready to Ship.");
 }
+// MEMBER 4 - PUSH 3: HEADER
+
+JPanel header() {
+
+    JPanel p = new JPanel(new BorderLayout());
+
+    p.setBackground(new Color(30, 45, 65));
+
+    p.setBorder(BorderFactory.createEmptyBorder(
+        16, 20, 16, 20));
+
+    JLabel title = new JLabel("StitchQ");
+
+    title.setForeground(Color.WHITE);
+    title.setFont(mainHeading(28));
+
+    JLabel subtitle = new JLabel(
+        "Wholesale Garment Order, Payment and Production Management");
+
+    subtitle.setForeground(new Color(220, 228, 238));
+
+    JPanel text = new JPanel(new GridLayout(2, 1));
+
+    text.setOpaque(false);
+
+    text.add(title);
+    text.add(subtitle);
+
+    p.add(text, BorderLayout.WEST);
+
+    return p;
+    
+}
+// MEMBER 4 - PUSH 4: DASHBOARD
+
+JPanel dashboard() {
+
+    JPanel p = new JPanel(new BorderLayout(12, 12));
+
+    p.setBorder(BorderFactory.createEmptyBorder(
+        18, 18, 18, 18));
+
+    p.setBackground(new Color(245, 247, 250));
+
+    JPanel cards = new JPanel(new GridLayout(2, 2, 12, 12));
+
+    cards.setOpaque(false);
+
+    totalOrdersLabel = cardValue(cards, "Total Orders");
+
+    activeLabel = cardValue(cards, "Orders in Production");
+
+    shippedLabel = cardValue(cards, "Ready to Ship");
+
+    balanceLabel = cardValue(cards, "Total Pending Balance");
+
+    p.add(cards, BorderLayout.NORTH);
+
+    JPanel info = new JPanel(new BorderLayout(8, 8));
+
+    info.setBackground(Color.WHITE);
+
+    info.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(220, 225, 232)),
+        BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+
+    urgentLabel = new JLabel(
+        "Add orders to see the next priority order.");
+
+    urgentLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+
+    JLabel priorityHeading = new JLabel("Production Priority");
+
+    priorityHeading.setFont(mainHeading(19));
+
+    info.add(priorityHeading, BorderLayout.NORTH);
+    info.add(urgentLabel, BorderLayout.CENTER);
+
+    JButton refresh = new JButton("Refresh Dashboard");
+
+    refresh.addActionListener(e -> refreshAll());
+
+    info.add(refresh, BorderLayout.SOUTH);
+
+    p.add(info, BorderLayout.CENTER);
+
+    return p;
+}
+
+JLabel cardValue(JPanel parent, String name) {
+
+    JPanel c = new JPanel(new BorderLayout(4, 8));
+
+    c.setBackground(Color.WHITE);
+
+    c.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(220, 225, 232)),
+        BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+
+    JLabel heading = new JLabel(name);
+
+    heading.setForeground(new Color(75, 85, 95));
+
+    JLabel value = new JLabel("0");
+
+    value.setFont(new Font("SansSerif", Font.BOLD, 26));
+
+    value.setForeground(new Color(30, 45, 65));
+
+    c.add(heading, BorderLayout.NORTH);
+    c.add(value, BorderLayout.CENTER);
+
+    parent.add(c);
+
+    return value;
+}
+
+// MEMBER 4 - PUSH 5: CUSTOMER AND ORDER PANELS
+
+JPanel customersPanel() {
+    JPanel p = panel();
+
+    customerModel = model(new String[]{
+        "Customer ID", "Name", "City", "Phone"
+    });
+
+    customerTable = new JTable(customerModel);
+    p.add(new JScrollPane(customerTable), BorderLayout.CENTER);
+
+    JPanel buttons = new JPanel();
+
+    JButton add = new JButton("Add Customer");
+    add.addActionListener(e -> addCustomer());
+
+    JButton search = new JButton("Search by ID");
+    search.addActionListener(e -> searchCustomer());
+
+    JButton showAll = new JButton("Show All");
+    showAll.addActionListener(e -> refreshCustomers());
+
+    buttons.add(add);
+    buttons.add(search);
+    buttons.add(showAll);
+
+    p.add(buttons, BorderLayout.SOUTH);
+
+    return p;
+}
+
+JPanel ordersPanel() {
+    JPanel p = panel();
+
+    orderModel = model(new String[]{
+        "Order ID", "Customer ID", "City", "Garment",
+        "Tier", "Qty", "Total", "Deadline", "Stage",
+        "Advance", "Final Paid", "Balance"
+    });
+
+    orderTable = new JTable(orderModel);
+    p.add(new JScrollPane(orderTable), BorderLayout.CENTER);
+
+    JPanel buttons = new JPanel();
+
+    JButton add = new JButton("Add Preorder");
+    add.addActionListener(e -> addOrder());
+
+    JButton stage = new JButton("Update Stage");
+    stage.addActionListener(e -> updateStage());
+
+    JButton payment = new JButton("Record Payment");
+    payment.addActionListener(e -> recordPayment());
+
+    JButton find = new JButton("Find Order");
+    find.addActionListener(e -> findOrder());
+
+    buttons.add(add);
+    buttons.add(stage);
+    buttons.add(payment);
+    buttons.add(find);
+
+    p.add(buttons, BorderLayout.SOUTH);
+
+    return p;
+}
+
+// MEMBER 4 - PUSH 6: PRODUCTION AND SHIPMENT PANELS
+
+JPanel queuePanel() {
+    JPanel p = panel();
+
+    queueModel = model(new String[]{
+        "Priority", "Order ID", "Customer ID", "City",
+        "Garment", "Tier", "Quantity", "Deadline",
+        "Stage", "Balance"
+    });
+
+    queueTable = new JTable(queueModel);
+    p.add(new JScrollPane(queueTable), BorderLayout.CENTER);
+
+    JPanel buttons = new JPanel();
+
+    JButton refresh = new JButton("Refresh Queue");
+    refresh.addActionListener(e -> refreshQueue());
+
+    JButton urgent = new JButton("Show Urgent Orders");
+    urgent.addActionListener(e -> showUrgent());
+
+    buttons.add(refresh);
+    buttons.add(urgent);
+
+    p.add(buttons, BorderLayout.SOUTH);
+
+    return p;
+}
+
+JPanel shipmentPanel() {
+    JPanel p = panel();
+
+    shipmentModel = model(new String[]{
+        "City", "Order ID", "Customer ID", "Garment",
+        "Quantity", "Deadline", "Stage", "Tier"
+    });
+
+    shipmentTable = new JTable(shipmentModel);
+    p.add(new JScrollPane(shipmentTable), BorderLayout.CENTER);
+
+    JButton refresh = new JButton("Refresh Shipments");
+    refresh.addActionListener(e -> refreshShipments());
+
+    p.add(refresh, BorderLayout.SOUTH);
+
+    return p;
+}
+
+JPanel panel() {
+    JPanel p = new JPanel(new BorderLayout(10, 10));
+    p.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+    p.setBackground(new Color(245, 247, 250));
+    return p;
+}
+
+DefaultTableModel model(String[] columns) {
+    return new DefaultTableModel(columns, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+}
+
+// MEMBER 4 - PUSH 7: CUSTOMER MANAGEMENT
+
+void addCustomer() {
+    String id = JOptionPane.showInputDialog(this, "Enter Customer ID:");
+    if (id == null || id.trim().isEmpty()) return;
+
+    String name = JOptionPane.showInputDialog(this, "Enter Customer Name:");
+    if (name == null || name.trim().isEmpty()) return;
+
+    String city = JOptionPane.showInputDialog(this, "Enter City:");
+    if (city == null || city.trim().isEmpty()) return;
+
+    String phone = JOptionPane.showInputDialog(this, "Enter Phone Number:");
+    if (phone == null) return;
+
+    id = id.trim();
+    name = name.trim();
+    city = city.trim();
+    phone = phone.trim();
+
+    if (findCustomer(id) != null) {
+        error("Customer ID already exists.");
+        return;
+    }
+
+    Customer c = new Customer(id, name, city, phone);
+    customerTree.insert(id, c);
+
+    saveData();
+    refreshAll();
+
+    info("Customer added successfully!");
+}
+
+void searchCustomer() {
+    String id = JOptionPane.showInputDialog(this, "Enter Customer ID to search:");
+    if (id == null || id.trim().isEmpty()) return;
+
+    Customer c = findCustomer(id.trim());
+
+    if (c == null) {
+        error("Customer not found.");
+        return;
+    }
+
+    double due = 0;
+
+    for (Order o : orderTree.inOrder()) {
+        if (o.customerId.equalsIgnoreCase(c.id)) {
+            due += o.balance();
+        }
+    }
+
+    info(
+        "Customer ID: " + c.id +
+        "\nName: " + c.name +
+        "\nCity: " + c.city +
+        "\nPhone: " + c.phone +
+        "\nPending Balance: Rs. " + money(due)
+    );
+}
+
+Customer findCustomer(String id) {
+    return customerTree.search(id);
+}
+
+// MEMBER 4 - PUSH 8: ORDER CREATION AND SEARCH
+
+void addOrder() {
+    if (customerTree.size() == 0) {
+        error("Please add a customer first.");
+        return;
+    }
+
+    String id = JOptionPane.showInputDialog(this, "Enter Order ID:");
+    if (id == null || id.trim().isEmpty()) return;
+    id = id.trim();
+
+    if (findOrder(id) != null) {
+        error("Order ID already exists.");
+        return;
+    }
+
+    String customerId = JOptionPane.showInputDialog(this, "Enter Customer ID:");
+    if (customerId == null || customerId.trim().isEmpty()) return;
+    customerId = customerId.trim();
+
+    Customer customer = findCustomer(customerId);
+
+    if (customer == null) {
+        error("Customer not found.");
+        return;
+    }
+
+    String garment = JOptionPane.showInputDialog(this, "Enter Garment Type:");
+    if (garment == null || garment.trim().isEmpty()) return;
+    garment = garment.trim();
+
+    String quantityText = JOptionPane.showInputDialog(this, "Enter Quantity:");
+    if (quantityText == null) return;
+
+    String totalText = JOptionPane.showInputDialog(this, "Enter Total Amount:");
+    if (totalText == null) return;
+
+    String deadline = JOptionPane.showInputDialog(
+        this,
+        "Enter Deadline (YYYY-MM-DD):",
+        LocalDate.now().plusDays(7).toString()
+    );
+    if (deadline == null || deadline.trim().isEmpty()) return;
+
+    JComboBox<String> tierBox = new JComboBox<>(TIERS);
+    JComboBox<String> stageBox = new JComboBox<>(STAGES);
+
+    JPanel choices = new JPanel(new GridLayout(2, 2, 8, 8));
+    choices.add(new JLabel("Quality Tier:"));
+    choices.add(tierBox);
+    choices.add(new JLabel("Production Stage:"));
+    choices.add(stageBox);
+
+    int choice = JOptionPane.showConfirmDialog(
+        this, choices, "Order Details",
+        JOptionPane.OK_CANCEL_OPTION
+    );
+
+    if (choice != JOptionPane.OK_OPTION) return;
+
+    try {
+        int quantity = Integer.parseInt(quantityText.trim());
+        double total = Double.parseDouble(totalText.trim());
+
+        if (quantity <= 0 || total <= 0) {
+            error("Quantity and amount must be greater than zero.");
+            return;
+        }
+
+        LocalDate.parse(deadline.trim());
+
+        Order order = new Order(
+            id,
+            customer.id,
+            customer.city,
+            garment,
+            (String) tierBox.getSelectedItem(),
+            quantity,
+            total,
+            deadline.trim(),
+            (String) stageBox.getSelectedItem(),
+            0,
+            0
+        );
+
+        orderTree.insert(id, order);
+
+        saveData();
+        refreshAll();
+
+        info("Preorder added successfully!");
+
+    } catch (NumberFormatException e) {
+        error("Please enter a valid quantity and amount.");
+    } catch (DateTimeParseException e) {
+        error("Invalid date. Use YYYY-MM-DD.");
+    }
+}
+
+void findOrder() {
+    String id = JOptionPane.showInputDialog(this, "Enter Order ID:");
+    if (id == null || id.trim().isEmpty()) return;
+
+    Order o = findOrder(id.trim());
+
+    if (o == null) {
+        error("Order not found.");
+        return;
+    }
+
+    info(
+        "Order ID: " + o.id +
+        "\nCustomer ID: " + o.customerId +
+        "\nCity: " + o.city +
+        "\nGarment: " + o.garment +
+        "\nTier: " + o.tier +
+        "\nQuantity: " + o.quantity +
+        "\nTotal: Rs. " + money(o.total) +
+        "\nDeadline: " + o.deadline +
+        "\nStage: " + o.stage +
+        "\nAdvance: Rs. " + money(o.advance) +
+        "\nFinal Paid: Rs. " + money(o.finalPaid) +
+        "\nBalance: Rs. " + money(o.balance())
+    );
+}
+
+// MEMBER 4 - PUSH 9: REFRESH TABLES
+
+void refreshQueue() {
+    if (queueModel == null) return;
+
+    queueModel.setRowCount(0);
+
+    Order[] list = priorityOrders();
+
+    int priority = 1;
+
+    for (Order o : list) {
+        queueModel.addRow(new Object[]{
+            priority++,
+            o.id,
+            o.customerId,
+            o.city,
+            o.garment,
+            o.tier,
+            o.quantity,
+            o.deadline,
+            o.stage,
+            money(o.balance())
+        });
+    }
+
+    if (urgentLabel != null) {
+        if (list.length == 0) {
+            urgentLabel.setText("No active production orders.");
+        } else {
+            Order o = list[0];
+            urgentLabel.setText(
+                "Next Priority: " + o.id +
+                " | " + o.garment +
+                " | Deadline: " + o.deadline
+            );
+        }
+    }
+}
+
+void refreshShipments() {
+    if (shipmentModel == null) return;
+
+    shipmentModel.setRowCount(0);
+
+    for (Order o : shipmentOrders()) {
+        shipmentModel.addRow(new Object[]{
+            o.city,
+            o.id,
+            o.customerId,
+            o.garment,
+            o.quantity,
+            o.deadline,
+            o.stage,
+            o.tier
+        });
+    }
+}
+
+void refreshCustomers() {
+    if (customerModel == null) return;
+
+    customerModel.setRowCount(0);
+
+    for (Customer c : customerTree.inOrder()) {
+        customerModel.addRow(new Object[]{
+            c.id,
+            c.name,
+            c.city,
+            c.phone
+        });
+    }
+}
+
+void refreshOrders() {
+    if (orderModel == null) return;
+
+    orderModel.setRowCount(0);
+
+    for (Order o : orderTree.inOrder()) {
+        orderModel.addRow(new Object[]{
+            o.id,
+            o.customerId,
+            o.city,
+            o.garment,
+            o.tier,
+            o.quantity,
+            money(o.total),
+            o.deadline,
+            o.stage,
+            money(o.advance),
+            money(o.finalPaid),
+            money(o.balance())
+        });
+    }
+}
+
+// MEMBER 4 - PUSH 11: SEED SAMPLE DATA
+
+void seedData() {
+
+    Customer[] customers = {
+        new Customer("C101", "Siddiqui Garments", "Karachi", "03001234567"),
+        new Customer("C102", "Al Noor Traders", "Lahore", "03011234567"),
+        new Customer("C103", "Royal Collection", "Hyderabad", "03021234567"),
+        new Customer("C104", "Fashion House", "Karachi", "03031234567"),
+        new Customer("C105", "Madina Clothing", "Islamabad", "03041234567"),
+        new Customer("C106", "Classic Apparel", "Multan", "03051234567"),
+        new Customer("C107", "Urban Threads", "Lahore", "03061234567"),
+        new Customer("C108", "Awan Textiles", "Faisalabad", "03071234567"),
+        new Customer("C109", "Elite Garments", "Peshawar", "03081234567"),
+        new Customer("C110", "Mehran Wear", "Sukkur", "03091234567")
+    };
+
+    int[] insertionOrder = {4, 1, 7, 0, 3, 6, 9, 2, 5, 8};
+
+    for (int index : insertionOrder) {
+        Customer c = customers[index];
+        customerTree.insert(c.id, c);
+    }
+
+    Order[] orders = {
+        new Order("O101", "C101", "Karachi", "Shalwar Kameez", "Premium",
+            100, 250000, LocalDate.now().plusDays(2).toString(),
+            "Cutting", 250000, 0),
+
+        new Order("O102", "C102", "Lahore", "3-Piece Suit", "Standard",
+            50, 300000, LocalDate.now().plusDays(3).toString(),
+            "Tailoring", 0, 0),
+
+        new Order("O103", "C103", "Hyderabad", "Vest", "Economy",
+            80, 120000, LocalDate.now().plusDays(4).toString(),
+            "Quality Check", 0, 0),
+
+        new Order("O104", "C104", "Karachi", "Sherwani", "Economy",
+            40, 160000, LocalDate.now().plusDays(5).toString(),
+            "Cutting", 0, 0),
+
+        new Order("O105", "C105", "Islamabad", "3-Piece Suit", "Premium",
+            75, 375000, LocalDate.now().plusDays(6).toString(),
+            "Tailoring", 0, 0),
+
+        new Order("O106", "C101", "Karachi", "Shalwar Kameez", "Standard",
+            30, 90000, LocalDate.now().plusDays(7).toString(),
+            "Quality Check", 0, 0)
+    };
+
+    for (Order o : orders) {
+        orderTree.insert(o.id, o);
+    }
+
+    saveData();
+}
+
+// MEMBER 4 - PUSH 13: LOAD DATA
+
+void loadData() {
+
+    if (!customerFile.exists() && !orderFile.exists()) {
+        seedData();
+        return;
+    }
+
+    // Load customers
+    if (customerFile.exists()) {
+        try (BufferedReader reader = new BufferedReader(
+                new FileReader(customerFile))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                String[] data = line.split(";", -1);
+
+                if (data.length != 4) continue;
+
+                Customer c = new Customer(
+                    dec(data[0]),
+                    dec(data[1]),
+                    dec(data[2]),
+                    dec(data[3])
+                );
+
+                customerTree.insert(c.id, c);
+            }
+
+        } catch (Exception e) {
+            System.err.println("Customer loading error: " + e.getMessage());
+        }
+    }
+
+    // Load orders
+    if (orderFile.exists()) {
+        try (BufferedReader reader = new BufferedReader(
+                new FileReader(orderFile))) {
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                String[] data = line.split(";", -1);
+
+                if (data.length != 11) continue;
+
+                Order o = new Order(
+                    dec(data[0]),
+                    dec(data[1]),
+                    dec(data[2]),
+                    dec(data[3]),
+                    dec(data[4]),
+                    Integer.parseInt(data[5]),
+                    Double.parseDouble(data[6]),
+                    dec(data[7]),
+                    dec(data[8]),
+                    Double.parseDouble(data[9]),
+                    Double.parseDouble(data[10])
+                );
+
+                orderTree.insert(o.id, o);
+            }
+
+        } catch (Exception e) {
+            System.err.println("Order loading error: " + e.getMessage());
+        }
+    }
+}
+
+// MEMBER 4 - PUSH 14: UTILITY METHODS
+
+String enc(String s) {
+    return s.replace("%", "%25")
+            .replace(";", "%3B")
+            .replace("\n", "%0A");
+}
+
+String dec(String s) {
+    return s.replace("%0A", "\n")
+            .replace("%3B", ";")
+            .replace("%25", "%");
+}
+
+String money(double v) {
+    return String.format("%.2f", v);
+}
+
+void error(String s) {
+    JOptionPane.showMessageDialog(
+        this,
+        s,
+        "Input Error",
+        JOptionPane.ERROR_MESSAGE
+    );
+}
+
+// MAIN METHOD
+public static void main(String[] args) {
+    SwingUtilities.invokeLater(() -> new StitchQ().setVisible(true));
+}
+
 } // End of StitchQ class
